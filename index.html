@@ -2,15 +2,19 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Mes invitations</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 
 <style>
-*{box-sizing:border-box}
+*{
+  box-sizing:border-box;
+}
+
 body{
   margin:0;
   padding:20px;
@@ -18,60 +22,90 @@ body{
   background:#f5f5f7;
   color:#111;
 }
+
 .card{
-  max-width:600px;
-  margin:0 auto 20px;
+  max-width:650px;
+  margin:20px auto;
   background:white;
-  padding:25px;
-  border-radius:24px;
-  box-shadow:0 5px 20px #0001;
+  padding:28px;
+  border-radius:20px;
+  box-shadow:0 5px 25px rgba(0,0,0,.08);
 }
-h1{font-size:34px;text-align:center}
-h2{font-size:26px}
-input,button{
-  width:100%;
-  padding:15px;
-  border-radius:12px;
-  font-size:17px;
+
+h1{
+  text-align:center;
+  font-size:34px;
 }
-input{
-  border:1px solid #ccc;
-  margin-bottom:12px;
+
+h2{
+  font-size:26px;
 }
-button{
-  border:0;
-  background:#111;
-  color:white;
-  font-weight:bold;
-  cursor:pointer;
-  margin-top:8px;
-}
-button:active{transform:scale(.98)}
+
 nav{
   display:grid;
   grid-template-columns:repeat(3,1fr);
-  gap:10px;
+  gap:12px;
 }
-nav button{margin:0}
-.hidden{display:none!important}
+
+button{
+  width:100%;
+  padding:16px;
+  border:0;
+  border-radius:12px;
+  background:#111;
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+input{
+  width:100%;
+  padding:16px;
+  margin:10px 0 15px;
+  border:1px solid #ccc;
+  border-radius:12px;
+  font-size:17px;
+}
+
+.hidden{
+  display:none;
+}
+
+.ok{
+  color:#087a43;
+  font-weight:bold;
+}
+
+.bad{
+  color:#b42318;
+  font-weight:bold;
+}
+
+.ticket{
+  text-align:center;
+  border:2px dashed #111;
+  padding:20px;
+  border-radius:15px;
+  margin-top:20px;
+}
+
 #qrcode{
   display:flex;
   justify-content:center;
   margin:20px 0;
 }
-.ticket{
-  border:2px dashed #111;
-  padding:20px;
-  border-radius:18px;
-  text-align:center;
+
+#reader{
+  width:100%;
+  max-width:500px;
+  margin:auto;
 }
-.ok{color:#087a43;font-weight:bold}
-.bad{color:#b42318;font-weight:bold}
-.status{
-  padding:15px;
-  border-radius:12px;
-  margin-top:15px;
+
+.big{
+  font-size:28px;
   text-align:center;
+  font-weight:bold;
 }
 </style>
 </head>
@@ -79,362 +113,350 @@ nav button{margin:0}
 <body>
 
 <div class="card">
-  <h1>🎟️ Mes invitations</h1>
-  <p style="text-align:center">QR codes et validation unique.</p>
 
-  <nav>
-    <button onclick="showPage('config')">⚙️ Config</button>
-    <button onclick="showPage('create')">➕ Invitation</button>
-    <button onclick="showPage('scanner')">📷 Scanner</button>
-  </nav>
+<h1>🎟️ Mes invitations</h1>
+
+<p style="text-align:center;">
+QR codes et validation unique.
+</p>
+
+<nav>
+<button onclick="show('setup')">⚙️ Config</button>
+<button onclick="show('create')">➕ Invitation</button>
+<button onclick="show('scan')">📷 Scanner</button>
+</nav>
+
 </div>
 
-<!-- CONFIG -->
-<div id="config" class="card">
-  <h2>Configuration Supabase</h2>
 
-  <input id="supabaseUrl"
-    placeholder="URL Supabase">
+<!-- CONFIGURATION -->
 
-  <input id="supabaseKey"
-    placeholder="Clé sb_publishable_...">
+<section id="setup" class="card">
 
-  <button onclick="saveConfig()">Enregistrer</button>
+<h2>Configuration</h2>
 
-  <div id="configStatus"></div>
-</div>
+<p>
+La configuration est déjà intégrée dans cette version.
+</p>
+
+<p class="ok">
+✅ Supabase configuré
+</p>
+
+</section>
+
 
 <!-- CREATION -->
-<div id="create" class="card hidden">
-  <h2>Créer une invitation</h2>
 
-  <input id="guestName" placeholder="Nom de l'invité">
+<section id="create" class="card hidden">
 
-  <button onclick="createInvitation()">
-    Créer l'invitation
-  </button>
+<h2>Créer une invitation</h2>
 
-  <div id="createResult"></div>
+<input
+  id="name"
+  placeholder="Nom de l'invité"
+>
+
+<button onclick="createTicket()">
+Créer l'invitation
+</button>
+
+<div id="createMessage"></div>
+
+<div id="ticket" class="ticket hidden">
+
+<h2 id="ticketName"></h2>
+
+<p>
+Présentez ce QR code à l'entrée.
+</p>
+
+<div id="qrcode"></div>
+
+<p>
+⚠️ Ce QR code ne peut être validé qu'une seule fois.
+</p>
+
 </div>
+
+</section>
+
 
 <!-- SCANNER -->
-<div id="scanner" class="card hidden">
-  <h2>📷 Scanner une invitation</h2>
 
-  <div id="reader"></div>
+<section id="scan" class="card hidden">
 
-  <div id="scanResult"></div>
+<h2>Scanner une invitation</h2>
 
-  <button onclick="startScanner()">
-    Démarrer le scanner
-  </button>
+<p>
+Autorisez la caméra lorsque votre navigateur le demande.
+</p>
 
-  <button onclick="stopScanner()">
-    Arrêter
-  </button>
-</div>
+<div id="reader"></div>
+
+<div id="scanMessage"></div>
+
+</section>
+
 
 <script>
 
-let supabaseClient = null;
-let scanner = null;
-
 /* =========================
-   CONFIG
+   SUPABASE
 ========================= */
 
-function saveConfig(){
+const SUPABASE_URL =
+"https://fapeoshsxholhjwvsczb.supabase.co";
 
-  const url = document.getElementById("supabaseUrl").value.trim();
-  const key = document.getElementById("supabaseKey").value.trim();
+const SUPABASE_KEY =
+"sb_publishable_DMuxXrrc2Xf7SLhF";
 
-  if(!url || !key){
-    showConfig("❌ Remplis les deux champs.", "bad");
-    return;
-  }
+const supabaseClient =
+supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-  localStorage.setItem("sb_url", url);
-  localStorage.setItem("sb_key", key);
-
-  initSupabase();
-
-  showConfig("✅ Configuration enregistrée.", "ok");
-}
-
-function initSupabase(){
-
-  const url = localStorage.getItem("sb_url");
-  const key = localStorage.getItem("sb_key");
-
-  if(!url || !key) return;
-
-  supabaseClient = window.supabase.createClient(url,key);
-}
-
-function showConfig(text,type){
-
-  document.getElementById("configStatus").innerHTML =
-    `<div class="status ${type}">${text}</div>`;
-}
 
 /* =========================
    NAVIGATION
 ========================= */
 
-function showPage(page){
+function show(id){
 
-  document.getElementById("config").classList.add("hidden");
-  document.getElementById("create").classList.add("hidden");
-  document.getElementById("scanner").classList.add("hidden");
+  document
+    .querySelectorAll("section")
+    .forEach(section => {
+      section.classList.add("hidden");
+    });
 
-  document.getElementById(page).classList.remove("hidden");
+  document
+    .getElementById(id)
+    .classList.remove("hidden");
 
-  if(page === "scanner"){
-    document.getElementById("scanResult").innerHTML="";
+  if(id === "scan"){
+    startScanner();
   }
 }
 
+
 /* =========================
-   CREATION INVITATION
+   CREER UNE INVITATION
 ========================= */
 
-async function createInvitation(){
-
-  if(!supabaseClient){
-    initSupabase();
-  }
-
-  if(!supabaseClient){
-    document.getElementById("createResult").innerHTML =
-      `<div class="status bad">
-      ❌ Configure Supabase d'abord.
-      </div>`;
-    return;
-  }
+async function createTicket(){
 
   const name =
-    document.getElementById("guestName").value.trim();
+    document
+    .getElementById("name")
+    .value
+    .trim();
+
+  const message =
+    document.getElementById("createMessage");
 
   if(!name){
-    document.getElementById("createResult").innerHTML =
-      `<div class="status bad">
-      ❌ Entre le nom de l'invité.
-      </div>`;
+
+    message.innerHTML =
+      '<p class="bad">❌ Entrez le nom de l’invité.</p>';
+
     return;
   }
 
-  const code =
-    crypto.randomUUID().replaceAll("-","").substring(0,12).toUpperCase();
+  message.innerHTML =
+    "<p>Création en cours...</p>";
 
-  const {data,error} = await supabaseClient
-    .from("invitations")
-    .insert({
-      guest_name:name,
-      code:code,
-      used:false
-    })
-    .select()
-    .single();
+  const token =
+    crypto.randomUUID();
+
+  const { data, error } =
+    await supabaseClient
+      .from("invitations")
+      .insert({
+        name:name,
+        token:token
+      })
+      .select()
+      .single();
 
   if(error){
 
     console.error(error);
 
-    document.getElementById("createResult").innerHTML =
-      `<div class="status bad">
-      ❌ Erreur Supabase : ${error.message}
-      </div>`;
+    message.innerHTML =
+      '<p class="bad">❌ Erreur Supabase : ' +
+      error.message +
+      '</p>';
 
     return;
   }
 
-  document.getElementById("createResult").innerHTML = `
-    <div class="ticket">
+  document
+    .getElementById("ticket")
+    .classList.remove("hidden");
 
-      <h2>🎟️ Invitation</h2>
+  document
+    .getElementById("ticketName")
+    .textContent =
+    "🎟️ " + data.name;
 
-      <h3>${escapeHtml(name)}</h3>
+  const qr =
+    document.getElementById("qrcode");
 
-      <p>Présente ce QR code à l'entrée.</p>
+  qr.innerHTML = "";
 
-      <div id="qrcode"></div>
-
-      <p><strong>Code :</strong> ${code}</p>
-
-      <p class="ok">✅ Invitation créée</p>
-
-    </div>
-  `;
-
-  new QRCode(document.getElementById("qrcode"),{
-    text:code,
-    width:260,
-    height:260
+  new QRCode(qr,{
+    text:token,
+    width:220,
+    height:220
   });
 
-  document.getElementById("guestName").value="";
+  message.innerHTML =
+    '<p class="ok">✅ Invitation créée.</p>';
+
 }
+
 
 /* =========================
    SCANNER
 ========================= */
 
-function startScanner(){
+let scanner = null;
+
+async function startScanner(){
 
   if(scanner){
     return;
   }
 
-  scanner = new Html5Qrcode("reader");
-
-  scanner.start(
-    {facingMode:"environment"},
-    {
-      fps:10,
-      qrbox:{width:250,height:250}
-    },
-    qrCodeMessage => {
-
-      validateInvitation(qrCodeMessage);
-
-    },
-    errorMessage => {}
-  ).catch(error => {
-
-    document.getElementById("scanResult").innerHTML =
-      `<div class="status bad">
-      ❌ Impossible d'ouvrir la caméra.
-      </div>`;
-
-  });
-}
-
-async function stopScanner(){
-
-  if(!scanner) return;
+  scanner =
+    new Html5Qrcode("reader");
 
   try{
-    await scanner.stop();
-    scanner.clear();
-  }catch(e){}
 
-  scanner=null;
+    await scanner.start(
+      {facingMode:"environment"},
+      {
+        fps:10,
+        qrbox:250
+      },
+      onScanSuccess,
+      onScanError
+    );
+
+  }catch(error){
+
+    console.error(error);
+
+    document
+      .getElementById("scanMessage")
+      .innerHTML =
+      '<p class="bad">' +
+      '❌ Impossible d’utiliser la caméra.<br><br>' +
+      'Vérifiez que Safari a l’autorisation d’utiliser la caméra.' +
+      '</p>';
+
+    scanner = null;
+  }
 }
 
-/* =========================
-   VALIDATION UNIQUE
-========================= */
 
-async function validateInvitation(code){
-
-  if(!supabaseClient){
-    initSupabase();
-  }
-
-  if(!supabaseClient){
-    document.getElementById("scanResult").innerHTML =
-      `<div class="status bad">
-      ❌ Configure Supabase.
-      </div>`;
-    return;
-  }
-
-  code = String(code).trim();
-
-  const {data,error} = await supabaseClient
-    .from("invitations")
-    .select("*")
-    .eq("code",code)
-    .maybeSingle();
-
-  if(error){
-
-    document.getElementById("scanResult").innerHTML =
-      `<div class="status bad">
-      ❌ Erreur : ${error.message}
-      </div>`;
-
-    return;
-  }
-
-  if(!data){
-
-    document.getElementById("scanResult").innerHTML =
-      `<div class="status bad">
-      ❌ INVITATION INVALIDE
-      </div>`;
-
-    return;
-  }
-
-  if(data.used){
-
-    document.getElementById("scanResult").innerHTML =
-      `<div class="status bad">
-      ❌ QR CODE DÉJÀ UTILISÉ
-      <br><br>
-      Cette invitation a déjà été validée.
-      </div>`;
-
-    return;
-  }
-
-  const {error:updateError} = await supabaseClient
-    .from("invitations")
-    .update({
-      used:true,
-      used_at:new Date().toISOString()
-    })
-    .eq("id",data.id)
-    .eq("used",false);
-
-  if(updateError){
-
-    document.getElementById("scanResult").innerHTML =
-      `<div class="status bad">
-      ❌ Impossible de valider l'invitation.
-      </div>`;
-
-    return;
-  }
-
-  document.getElementById("scanResult").innerHTML =
-    `<div class="status ok">
-      ✅ INVITATION VALIDÉE
-      <br><br>
-      👤 ${escapeHtml(data.guest_name)}
-    </div>`;
+function onScanError(error){
+  // Les erreurs normales de lecture sont ignorées.
 }
 
+
 /* =========================
-   SECURITE AFFICHAGE
+   VALIDATION
 ========================= */
 
-function escapeHtml(text){
+let processing = false;
 
-  return String(text)
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#039;");
+async function onScanSuccess(decodedText){
+
+  if(processing){
+    return;
+  }
+
+  processing = true;
+
+  const message =
+    document.getElementById("scanMessage");
+
+  try{
+
+    if(scanner){
+      await scanner.stop();
+    }
+
+    const token =
+      decodedText.trim();
+
+    const { data, error } =
+      await supabaseClient
+        .from("invitations")
+        .select("*")
+        .eq("token",token)
+        .maybeSingle();
+
+    if(error){
+      throw error;
+    }
+
+    if(!data){
+
+      message.innerHTML =
+        '<p class="bad big">❌ QR CODE INVALIDE</p>';
+
+      return;
+    }
+
+    if(data.used_at){
+
+      message.innerHTML =
+        '<p class="bad big">' +
+        '❌ INVITATION DÉJÀ UTILISÉE' +
+        '</p>';
+
+      return;
+    }
+
+    const { error:updateError } =
+      await supabaseClient
+        .from("invitations")
+        .update({
+          used_at:new Date().toISOString()
+        })
+        .eq("id",data.id)
+        .is("used_at",null);
+
+    if(updateError){
+      throw updateError;
+    }
+
+    message.innerHTML =
+      '<p class="ok big">' +
+      '✅ INVITATION VALIDÉE' +
+      '</p>' +
+      '<p style="text-align:center;font-size:22px;">' +
+      data.name +
+      '</p>';
+
+  }catch(error){
+
+    console.error(error);
+
+    message.innerHTML =
+      '<p class="bad">' +
+      '❌ Erreur : ' +
+      error.message +
+      '</p>';
+
+  }finally{
+
+    processing = false;
+  }
 }
-
-/* =========================
-   CHARGEMENT
-========================= */
-
-window.addEventListener("load",()=>{
-
-  const url = localStorage.getItem("sb_url");
-  const key = localStorage.getItem("sb_key");
-
-  if(url) document.getElementById("supabaseUrl").value=url;
-  if(key) document.getElementById("supabaseKey").value=key;
-
-  initSupabase();
-
-});
 
 </script>
 
