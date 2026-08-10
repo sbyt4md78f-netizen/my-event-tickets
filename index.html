@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mes invitations</title>
+
+<style>
+body{font-family:Arial,sans-serif;background:#f4f5f7;margin:0;padding:18px;color:#111}
+.card{max-width:600px;margin:14px auto;background:#fff;border-radius:20px;padding:22px;box-shadow:0 8px 30px #0001}
+input,button{width:100%;box-sizing:border-box;padding:14px;margin:7px 0;border-radius:12px;font-size:16px}
+input{border:1px solid #ccc}
+button{border:0;background:#111;color:#fff;font-weight:bold}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+nav button{font-size:13px}
+.hidden{display:none}
+.ok{color:#087a43}
+.bad{color:#b42318}
+.warn{color:#a15c00}
+.big{text-align:center;font-size:48px}
+.ticket{text-align:center;border:2px dashed #ddd;border-radius:16px;padding:18px;margin-top:15px}
+.qr{display:flex;justify-content:center;margin:15px}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+
+<body>
+
+<div class="card">
+<h1>🎟️ Mes invitations</h1>
+<p>QR codes et validation unique.</p>
+
+<nav>
+<button onclick="show('setup')">⚙️ Config</button>
+<button onclick="show('create')">➕ Invitation</button>
+<button onclick="show('scan')">📷 Scanner</button>
+</nav>
+</div>
+
+<section id="setup" class="card">
+<h2>Configuration</h2>
+
+<input id="url" value="https://fapeoshsxholhjwvsczb.supabase.co">
+
+<input id="key" placeholder="Colle ici ta Publishable key">
+
+<button onclick="save()">Enregistrer</button>
+
+<p id="msg"></p>
+</section>
+
+<section id="create" class="card hidden">
+<h2>Créer une invitation</h2>
+
+<input id="name" placeholder="Nom de l'invité">
+
+<button onclick="createTicket()">Créer l'invitation</button>
+
+<div id="out"></div>
+</section>
+
+<section id="scan" class="card hidden">
+
+<h2>Scanner un ticket</h2>
+
+<div id="reader"></div>
+
+<input id="manual" placeholder="Code du ticket">
+
+<button onclick="validate(manual.value)">
+Vérifier
+</button>
+
+<div id="result"></div>
+
+</section>
+
+<script>
+
+function cfg(){
+
+try{
+return JSON.parse(localStorage.getItem('ticketcfg')||'null')
+}catch(e){
+return null
+}
+
+}
+
+function client(){
+
+let c=cfg();
+
+return c ? supabase.createClient(c.url,c.key) : null;
+
+}
+
+function save(){
+
+let u=url.value.trim();
+let k=key.value.trim();
+
+if(!u||!k){
+
+msg.innerHTML='<span class="bad">Remplis les deux champs.</span>';
+
+return;
+}
+
+localStorage.setItem(
+'ticketcfg',
+JSON.stringify({
+url:u,
+key:k
+})
+);
+
+msg.innerHTML='<span class="ok">✅ Configuration enregistrée.</span>';
+
+}
+
+function show(x){
+
+['setup','create','scan'].forEach(id=>{
+
+document.getElementById(id)
+.classList.toggle('hidden',id!==x);
+
+});
+
+if(x==='scan') start();
+
+}
+
+function esc(s){
+
+return String(s).replace(
+/[&<>"']/g,
+m=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#039;'
+}[m])
+);
+
+}
+
+function code(){
+
+let a=new Uint8Array(9);
+
+crypto.getRandomValues(a);
+
+return [...a]
+.map(x=>x.toString(16).padStart(2,'0'))
+.join('')
+.toUpperCase();
+
+}
+
+async function createTicket(){
+
+let s=client();
+
+if(!s){
+
+show('setup');
+
+return;
+
+}
+
+let n=name.value.trim();
+
+if(!n)return;
+
+let c=code();
+
+let r=await s
+.from('tickets')
+.insert({
+code:c,
+guest_name:n
+});
+
+if(r.error){
+
+out.innerHTML=
+'<span class="bad">'+
+esc(r.error.message)+
+'</span>';
+
+return;
+
+}
+
+let link=
+location.href.split('#')[0]+
+'#ticket='+
+encodeURIComponent(c);
+
+out.innerHTML=
+
+'<div class="ticket">'+
+'<h3>Invitation : '+
+esc(n)+
+'</h3>'+
+'<div id="qr" class="qr"></div>'+
+'<b>'+c+'</b>'+
+'<p>'+link+'</p>'+
+'</div>';
+
+new QRCode(
+document.getElementById('qr'),
+{
+text:link,
+width:240,
+height:240
+}
+);
+
+}
+
+async function validate(c){
+
+let s=client();
+
+if(!s){
+
+show('setup');
+
+return;
+
+}
+
+c=(c||'').trim();
+
+if(!c)return;
+
+result.innerHTML='Vérification…';
+
+let r=await s.rpc(
+'validate_ticket',
+{
+ticket_code:c
+}
+);
+
+if(r.error){
+
+result.innerHTML=
+'<p class="bad">'+
+esc(r.error.message)+
+'</p>';
+
+return;
+
+}
+
+let d=r.data;
+
+if(d.status==='valid'){
+
+result.innerHTML=
+
+'<div class="ok">'+
+'<div class="big">✅</div>'+
+'<h2>TICKET VALIDE</h2>'+
+'<b>'+esc(d.guest_name)+'</b>'+
+'</div>';
+
+}
+
+else if(d.status==='used'){
+
+result.innerHTML=
+
+'<div class="warn">'+
+'<div class="big">⚠️</div>'+
+'<h2>DÉJÀ UTILISÉ</h2>'+
+'<b>'+esc(d.guest_name)+'</b>'+
+'</div>';
+
+}
+
+else{
+
+result.innerHTML=
+
+'<div class="bad">'+
+'<div class="big">❌</div>'+
+'<h2>TICKET INVALIDE</h2>'+
+'</div>';
+
+}
+
+}
+
+let scannerStarted=false;
+
+function start(){
+
+if(scannerStarted)return;
+
+scannerStarted=true;
+
+let sc=new Html5QrcodeScanner(
+'reader',
+{
+fps:10,
+qrbox:250
+},
+false
+);
+
+sc.render(
+
+t=>{
+
+try{
+
+let u=new URL(t);
+
+if(u.hash.startsWith('#ticket=')){
+
+t=decodeURIComponent(
+u.hash.slice(8)
+);
+
+}
+
+}catch(e){}
+
+validate(t);
+
+},
+
+()=>{}
+
+);
+
+}
+
+if(location.hash.startsWith('#ticket=')){
+
+let c=decodeURIComponent(
+location.hash.slice(8)
+);
+
+document.body.innerHTML=
+
+'<div class="card">'+
+'<div class="big">🎟️</div>'+
+'<h1>Invitation</h1>'+
+'<p>Présente ce QR code à l’entrée.</p>'+
+'<div id="guestqr" class="qr"></div>'+
+'<p>Code : '+esc(c)+'</p>'+
+'</div>';
+
+new QRCode(
+document.getElementById('guestqr'),
+{
+text:c,
+width:260,
+height:260
+}
+);
+
+}
+
+</script>
+
+</body>
+</html>
